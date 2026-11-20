@@ -1,13 +1,15 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 using DungeonCrawler.Combat;
 using DungeonCrawler.Player;
 using DungeonCrawler.Rooms;
+using DungeonCrawler.UI;
 
 namespace DungeonCrawler.Core
 {
-    // handles the run: spawning the player, counting cleared rooms, and reset on death
+    // handles the run: spawning the player, counting cleared rooms, and the game over screen on death
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
@@ -15,7 +17,8 @@ namespace DungeonCrawler.Core
         [SerializeField] private PlayerController playerPrefab;
         [SerializeField] private PlayerSpawnPoint startSpawn; // optional, finds the "Start" spawn if empty
         [SerializeField, Min(1)] private int currentLevel = 1;
-        [SerializeField, Min(0f)] private float respawnDelay = 1.5f;
+        // how long the greyed-out player stays on screen before the game over screen opens
+        [SerializeField, Min(0f), FormerlySerializedAs("respawnDelay")] private float gameOverDelay = 1.5f;
 
         public PlayerController Player { get; private set; }
         public Health PlayerHealth { get; private set; }
@@ -124,13 +127,13 @@ namespace DungeonCrawler.Core
             }
 
             GameEvents.RaisePlayerDied();
-            StartCoroutine(ResetRunAfterDelay());
+            StartCoroutine(ShowGameOverAfterDelay());
         }
 
-        private IEnumerator ResetRunAfterDelay()
+        private IEnumerator ShowGameOverAfterDelay()
         {
-            yield return new WaitForSeconds(respawnDelay);
-            ResetRun();
+            yield return new WaitForSeconds(gameOverDelay);
+            GameOverScreen.Show(Player); // its Try Again button calls ResetRun
         }
 
         // dying loses your loot and sends you back to the start. reloading the scene is the easiest way to do that

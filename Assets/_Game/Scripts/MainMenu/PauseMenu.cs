@@ -39,6 +39,10 @@ public class PauseMenu : MonoBehaviour
         var keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
+            // the game over and level complete screens have their own buttons, so Esc doesn't pause on top of them
+            if (GameOverScreen.IsShowing || LevelCompleteScreen.IsShowing)
+                return;
+
             // Escape is closing the chest popup, don't pause too
             if (ChestPanel.Instance != null &&
                 (ChestPanel.Instance.IsShowing ||
