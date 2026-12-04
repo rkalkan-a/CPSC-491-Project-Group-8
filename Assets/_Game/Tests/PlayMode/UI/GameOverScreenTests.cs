@@ -71,6 +71,20 @@ namespace DungeonCrawler.Tests
         }
 
         [UnityTest]
+        public IEnumerator Title_SaysYouDied_OrRunEnded()
+        {
+            var player = SpawnPlayer();
+            yield return null;
+
+            GameOverScreen.Show(player);
+            Assert.AreEqual("YOU DIED", GameOverScreen.Instance.Title);
+            GameOverScreen.Instance.Close();
+
+            GameOverScreen.Show(player, died: false);
+            Assert.AreEqual("RUN ENDED", GameOverScreen.Instance.Title);
+        }
+
+        [UnityTest]
         public IEnumerator Show_DisplaysHowLongTheRunLasted_AndEnemiesDefeated()
         {
             var player = SpawnPlayer();
@@ -109,7 +123,7 @@ namespace DungeonCrawler.Tests
             GameOverScreen.Show(player);
             GameOverScreen.Show(player);
 
-            Assert.AreEqual(1, Object.FindObjectsByType<GameOverScreen>(FindObjectsSortMode.None).Length);
+            Assert.AreEqual(1, Object.FindObjectsByType<GameOverScreen>().Length);
             GameOverScreen.Instance.Close();
             Assert.AreEqual(1f, Time.timeScale, "a second Show while open must not overwrite the time scale to restore");
         }

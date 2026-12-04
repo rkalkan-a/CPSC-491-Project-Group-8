@@ -8,8 +8,8 @@ using DungeonCrawler.Player;
 
 namespace DungeonCrawler.UI
 {
-    // shown when the player dies (GameManager opens it a moment after death, so the greyed-out player is seen first).
-    // pauses the game, shows how long the run lasted and how many enemies were defeated, and offers try again or
+    // shown when the player dies (GameManager opens it a moment after death, so the greyed-out player is seen first),
+    // or when they choose End Run in the pause menu. pauses the game, shows how long the run lasted and how many enemies were defeated, and offers try again or
     // back to the main menu. same look as the level complete screen, in red. builds itself the first time it's needed
     public class GameOverScreen : MonoBehaviour
     {
@@ -35,12 +35,16 @@ namespace DungeonCrawler.UI
         public Button MainMenuButton { get; private set; }
 
         private GameObject root;
+        private TextMeshProUGUI titleText;
         private TextMeshProUGUI timeText;
         private TextMeshProUGUI enemiesText;
         private PlayerController player;
         private float timeScaleBefore = 1f;
 
-        public static void Show(PlayerController player)
+        public string Title => titleText != null ? titleText.text : "";
+
+        // died: false when the player ended the run themselves from the pause menu
+        public static void Show(PlayerController player, bool died = true)
         {
             if (Instance == null)
             {
@@ -48,7 +52,7 @@ namespace DungeonCrawler.UI
                 Instance = go.AddComponent<GameOverScreen>();
                 Instance.Build();
             }
-            Instance.Open(player);
+            Instance.Open(player, died);
         }
 
         private void OnDestroy()
@@ -58,12 +62,13 @@ namespace DungeonCrawler.UI
             Instance = null;
         }
 
-        private void Open(PlayerController deadPlayer)
+        private void Open(PlayerController deadPlayer, bool died)
         {
             if (root.activeSelf) return; // one screen per death
             player = deadPlayer;
             if (player != null) player.InputEnabled = false;
 
+            titleText.text = died ? "YOU DIED" : "RUN ENDED";
             timeText.text = "Survived  " + RunStats.FormatTime(RunStats.Elapsed);
             enemiesText.text = "Enemies defeated  " + RunStats.EnemiesDefeated;
 
@@ -79,7 +84,7 @@ namespace DungeonCrawler.UI
             if (!root.activeSelf) return;
             root.SetActive(false);
             Time.timeScale = timeScaleBefore;
-            player = null; // the player is dead, so input stays off until the level reloads
+            player = null; // the run is over, so input stays off until the level reloads
         }
 
         // dying loses your loot and sends you back to the start of the level, the same as before this screen existed
@@ -129,8 +134,8 @@ namespace DungeonCrawler.UI
             panel.pixelsPerUnitMultiplier = 0.25f;
             panel.rectTransform.sizeDelta = new Vector2(620f, 400f);
 
-            var title = NewText(panel.transform, font, "YOU DIED", 52f, Red);
-            Place(title.rectTransform, new Vector2(0f, 128f), new Vector2(560f, 64f));
+            titleText = NewText(panel.transform, font, "YOU DIED", 52f, Red);
+            Place(titleText.rectTransform, new Vector2(0f, 128f), new Vector2(560f, 64f));
 
             timeText = NewText(panel.transform, font, "", 26f, Cream);
             Place(timeText.rectTransform, new Vector2(0f, 46f), new Vector2(560f, 40f));

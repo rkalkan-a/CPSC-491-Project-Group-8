@@ -31,6 +31,31 @@ public class PauseMenu : MonoBehaviour
 
         if (Container != null)
             Container.SetActive(false);
+
+        AddEndRunButton();
+    }
+
+    // End Run is built from the Main Menu button so it matches the prefab's look. The buttons move up one slot
+    // (Resume, Main Menu, End Run) so End Run takes Main Menu's old spot and nothing below it, like the volume slider, moves
+    void AddEndRunButton()
+    {
+        if (Container == null || Container.transform.Find("EndRunButton") != null) return;
+        var resume = Container.transform.Find("ResumeButton") as RectTransform;
+        var mainMenu = Container.transform.Find("MainMenuButton") as RectTransform;
+        if (resume == null || mainMenu == null) return;
+
+        var endRun = Instantiate(mainMenu, mainMenu.parent);
+        endRun.name = "EndRunButton";
+        endRun.anchoredPosition = mainMenu.anchoredPosition;
+        Vector2 step = resume.anchoredPosition - mainMenu.anchoredPosition;
+        mainMenu.anchoredPosition = resume.anchoredPosition;
+        resume.anchoredPosition += step;
+
+        var button = endRun.GetComponent<Button>();
+        button.onClick = new Button.ButtonClickedEvent(); // drop the copied Main Menu click
+        button.onClick.AddListener(EndRun);
+        var label = endRun.GetComponentInChildren<TMPro.TMP_Text>();
+        if (label != null) label.text = "End Run";
     }
 
     void Update()
@@ -77,6 +102,14 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = 1f;
         Container.SetActive(false);
         IsPaused = false;
+    }
+
+    // ends the run on purpose and shows the game over screen, the same one as dying
+    public void EndRun()
+    {
+        Resume(); // the game over screen does its own pausing
+        if (GameManager.Instance != null) GameManager.Instance.EndRun();
+        else GameOverScreen.Show(null, died: false);
     }
 
     public void MainMenu()

@@ -136,6 +136,15 @@ namespace DungeonCrawler.Core
             GameOverScreen.Show(Player); // its Try Again button calls ResetRun
         }
 
+        // the player chose End Run in the pause menu: same screen as dying, without the death
+        public void EndRun()
+        {
+            if (!RunActive) return;
+            RunActive = false;
+            if (Player != null) Player.InputEnabled = false;
+            GameOverScreen.Show(Player, died: false);
+        }
+
         // dying loses your loot and sends you back to the start. reloading the scene is the easiest way to do that
         public void ResetRun()
         {
