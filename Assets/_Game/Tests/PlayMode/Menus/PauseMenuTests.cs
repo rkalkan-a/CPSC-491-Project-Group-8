@@ -130,6 +130,55 @@ namespace DungeonCrawler.Tests
                 "Time.timeScale should return to 1 after Resume()"
             );
         }
+        [UnityTest]
+        public IEnumerator VolumeSlider_IsVisibleWithinPauseMenu()
+        {
+            var pauseMenu = Object.FindAnyObjectByType<PauseMenu>();
+
+            Assert.IsNotNull(pauseMenu);
+            Assert.IsNotNull(pauseMenu.Container);
+            Assert.IsNotNull(pauseMenu.volumeSlider);
+
+            pauseMenu.Container.SetActive(true);
+
+            yield return null;
+
+            Canvas.ForceUpdateCanvases();
+
+            Assert.IsTrue(
+                pauseMenu.volumeSlider.gameObject.activeInHierarchy,
+                "Volume slider should be active when the pause menu opens"
+            );
+
+            Assert.IsTrue(
+                pauseMenu.volumeSlider.interactable,
+                "Volume slider should be interactable"
+            );
+
+            var sliderRect = pauseMenu.volumeSlider.GetComponent<RectTransform>();
+            var corners = new Vector3[4];
+
+            sliderRect.GetWorldCorners(corners);
+
+            var canvas = pauseMenu.volumeSlider.GetComponentInParent<Canvas>();
+            Assert.IsNotNull(canvas);
+
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null
+                : canvas.worldCamera;
+
+            foreach (var corner in corners)
+            {
+                var point = RectTransformUtility.WorldToScreenPoint(
+                    camera, corner
+                );
+
+                Assert.That(point.x, Is.InRange(0f, (float)Screen.width));
+                Assert.That(point.y, Is.InRange(0f, (float)Screen.height));
+            }
+
+            pauseMenu.Resume();
+        }
 
         [UnityTest]
         public IEnumerator SetVolume_ChangesAudioVolumeAndSavesPreference()
