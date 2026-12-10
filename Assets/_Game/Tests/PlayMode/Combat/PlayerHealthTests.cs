@@ -153,6 +153,96 @@ namespace DungeonCrawler.Tests
             Assert.IsTrue(health.IsDead);
         }
 
+        // SCRUM-169: Player health recovery and regression coverage.
+
+        [Test]
+        public void NormalHealing_RestoresHealth_AndRaisesChangedEvent()
+        {
+            health.TakeDamage(2);
+
+            int before = health.Current;
+            int changes = 0;
+
+            health.Changed += (current, max) =>
+            {
+                changes++;
+                Assert.AreEqual(before + 1, current);
+                Assert.AreEqual(health.Max, max);
+            };
+
+            health.Heal(1);
+
+            Assert.AreEqual(before + 1, health.Current);
+            Assert.IsFalse(health.IsDead);
+            Assert.AreEqual(1, changes);
+        }
+
+        [Test]
+        public void ExcessiveHealing_ClampsAtMaximumHealth()
+        {
+            health.TakeDamage(2);
+
+            health.Heal(health.Max + 5);
+
+            Assert.AreEqual(health.Max, health.Current);
+            Assert.IsFalse(health.IsDead);
+        }
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        public void NonPositiveHealing_DoesNotChangeHealth_OrRaiseEvents(int amount)
+        {
+            health.TakeDamage(2);
+
+            int before = health.Current;
+            int changes = 0;
+            int deaths = 0;
+
+            health.Changed += (_, __) => changes++;
+            health.Died += () => deaths++;
+
+            health.Heal(amount);
+
+            Assert.AreEqual(before, health.Current);
+            Assert.IsFalse(health.IsDead);
+            Assert.AreEqual(0, changes);
+            Assert.AreEqual(0, deaths);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ResetToMax_RestoresHealth_AndClearsDeadState(bool lethalDamage)
+        {
+            if (lethalDamage)
+                health.TakeDamage(health.Current);
+            else
+                health.TakeDamage(2);
+
+            Assert.AreEqual(lethalDamage, health.IsDead);
+            Assert.Less(health.Current, health.Max);
+
+            int changes = 0;
+            int deaths = 0;
+
+            health.Changed += (current, max) =>
+            {
+                changes++;
+                Assert.AreEqual(health.Max, current);
+                Assert.AreEqual(health.Max, max);
+                Assert.IsFalse(health.IsDead);
+            };
+
+            health.Died += () => deaths++;
+
+            health.ResetToMax();
+
+            Assert.AreEqual(health.Max, health.Current);
+            Assert.IsFalse(health.IsDead);
+            Assert.AreEqual(1, changes);
+            Assert.AreEqual(0, deaths);
+        }
+
+
         [UnityTest]
         public IEnumerator PlayerInvulnerability_BlocksImmediateDamage_ThenAllowsDamage()
         {
