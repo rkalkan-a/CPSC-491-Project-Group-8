@@ -2,6 +2,7 @@ using UnityEngine;
 using DungeonCrawler.Player;
 using DungeonCrawler.UI;
 using DungeonCrawler.Audio;
+using TMPro;
 
 namespace DungeonCrawler.Loot
 {
@@ -16,6 +17,14 @@ namespace DungeonCrawler.Loot
         [SerializeField] private AudioClip openSound;
         [SerializeField] private bool containsSword = true; // the first chest is where the player gets their sword
         [SerializeField] private ArmorTier armor = ArmorTier.None; // the leather armor chest in the first dungeon room
+        // Distance at which the interaction prompt appears
+        [SerializeField] private float promptDistance = 2f;
+
+        // Reference to the interaction prompt
+        private TextMeshPro interactionPrompt;
+
+        // Reference to the player
+        private PlayerController nearbyPlayer;
 
         public bool IsOpen { get; private set; }
         public SpriteRenderer Sprite => sprite;
@@ -29,6 +38,9 @@ namespace DungeonCrawler.Loot
             if (sprite == null) sprite = GetComponentInChildren<SpriteRenderer>();
             if (sprite != null && closedSprite != null) sprite.sprite = closedSprite;
             if (GetComponent<ChestGlow>() == null) gameObject.AddComponent<ChestGlow>();
+
+            // Create the chest interaction prompt
+            CreatePrompt();
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
@@ -80,5 +92,60 @@ namespace DungeonCrawler.Loot
 
         // takes whatever is in the chest, sword first
         public bool TakeItem(PlayerController player) => TakeSword(player) || TakeArmor(player);
+
+        private void CreatePrompt()
+        {
+            // Create a text object above the chest
+            GameObject promptObject = new GameObject("ChestPrompt");
+            promptObject.transform.SetParent(transform, false);
+
+            // Position the text above the chest
+            promptObject.transform.localPosition = new Vector3(0f, 1f, 0f);
+
+            // Add and configure the text
+            interactionPrompt = promptObject.AddComponent<TextMeshPro>();
+            interactionPrompt.text = "Approach to open chest";
+            interactionPrompt.fontSize = 3f;
+            interactionPrompt.alignment = TextAlignmentOptions.Center;
+            interactionPrompt.color = Color.white;
+            interactionPrompt.sortingOrder = 100;
+
+            // Hide the prompt initially
+            interactionPrompt.gameObject.SetActive(false);
+        }
+
+        private void Update()
+        {
+            // Hide the prompt if the chest is already open
+            if (IsOpen)
+            {
+                interactionPrompt.gameObject.SetActive(false);
+               return;
+            }
+
+            // Find the player if needed
+            if (nearbyPlayer == null)
+            {
+                nearbyPlayer = FindFirstObjectByType<PlayerController>();
+            }
+
+            // Do nothing if there is no player
+            if (nearbyPlayer == null)
+            {
+                interactionPrompt.gameObject.SetActive(false);
+             return;
+            }
+
+            // Calculate the distance between the player and chest
+            float distance = Vector2.Distance(
+                transform.position,
+                nearbyPlayer.transform.position
+            );
+
+            // Show the prompt when the player is close enough
+            interactionPrompt.gameObject.SetActive(
+             distance <= promptDistance
+            );
+        }
     }
 }
