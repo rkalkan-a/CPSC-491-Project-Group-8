@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using DungeonCrawler.Core;
@@ -22,45 +23,60 @@ public class MainMenuController : MonoBehaviour
 
     void Start()
     {
-        volumeSlider.value = GameSettings.Volume;
         AudioListener.volume = GameSettings.Volume;
+        if (volumeSlider != null)
+            volumeSlider.SetValueWithoutNotify(GameSettings.Volume);
 
         // The brightness slider UI has not been built in the Main Menu scene yet, so
         // this reference is unassigned and dereferencing it threw on every Start().
         // SettingsApplier still applies the saved brightness at runtime via its
         // overlay, so nothing is lost by skipping the slider until the UI exists.
         if (brightnessSlider != null)
-            brightnessSlider.value = GameSettings.Brightness;
+            brightnessSlider.SetValueWithoutNotify(GameSettings.Brightness);
 
         // Set fullscreen toggle to current fullscreen state
-        fullscreenToggle.isOn = Screen.fullScreen;
+        if (fullscreenToggle != null)
+            fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
 
-        // Set up resolution dropdown
+        // Set up resolution dropdown (one entry per unique width x height)
         resolutions = Screen.resolutions
+            .GroupBy(r => (r.width, r.height))
+            .Select(g => g.First())
             .OrderByDescending(r => r.width * r.height)
             .ToArray();
 
-        resolutionDropdown.ClearOptions();
-
-        List<string> resolutionOptions = new List<string>();
-
-        int currentResolutionIndex = 0;
-
-        for (int i = 0; i < resolutions.Length; i++)
+        if (resolutionDropdown != null)
         {
-            string option = resolutions[i].width + " x " + resolutions[i].height;
-            resolutionOptions.Add(option);
+            resolutionDropdown.ClearOptions();
 
-            if (resolutions[i].width == Screen.width &&
-                resolutions[i].height == Screen.height)
+            List<string> resolutionOptions = new List<string>();
+            int currentResolutionIndex = 0;
+
+            for (int i = 0; i < resolutions.Length; i++)
             {
-                currentResolutionIndex = i;
-            }
-        }
+                string option = resolutions[i].width + " x " + resolutions[i].height;
+                resolutionOptions.Add(option);
 
-        resolutionDropdown.AddOptions(resolutionOptions);
-        resolutionDropdown.value = currentResolutionIndex;
-        resolutionDropdown.RefreshShownValue();
+                if (resolutions[i].width == Screen.width &&
+                    resolutions[i].height == Screen.height)
+                {
+                    currentResolutionIndex = i;
+                }
+            }
+
+            resolutionDropdown.AddOptions(resolutionOptions);
+            resolutionDropdown.SetValueWithoutNotify(currentResolutionIndex);
+            resolutionDropdown.RefreshShownValue();
+        }
+    }
+
+    void Update()
+    {
+        if (optionsPanel != null && optionsPanel.activeSelf &&
+            Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CloseOptions();
+        }
     }
 
     public void PlayGame()
@@ -75,19 +91,23 @@ public class MainMenuController : MonoBehaviour
 
     public void OpenOptions()
     {
-        mainMenuPanel.SetActive(false);
-        optionsPanel.SetActive(true);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
+        if (optionsPanel != null) optionsPanel.SetActive(true);
     }
 
     public void CloseOptions()
     {
-        optionsPanel.SetActive(false);
-        mainMenuPanel.SetActive(true);
+        if (optionsPanel != null) optionsPanel.SetActive(false);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
     }
 
     public void QuitGame()
     {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
         Application.Quit();
+#endif
         Debug.Log("Quit Game");
     }
 
@@ -127,6 +147,9 @@ public class MainMenuController : MonoBehaviour
 
     public void SetResolution(int resolutionIndex)
     {
+        if (resolutions == null || resolutionIndex < 0 || resolutionIndex >= resolutions.Length)
+            return;
+
         Resolution resolution = resolutions[resolutionIndex];
 
         Screen.SetResolution(
