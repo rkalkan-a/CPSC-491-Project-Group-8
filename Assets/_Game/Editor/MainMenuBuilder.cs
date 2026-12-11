@@ -14,7 +14,7 @@ namespace DungeonCrawler.EditorTools
     // Tools > Dungeon > Build Main Menu. makes the title screen with start/options/exit and the options sliders
     public static class MainMenuBuilder
     {
-        private const string ScenePath = "Assets/_Game/Scenes/MainMenu.unity";
+        private const string ScenePath = "Assets/_Game/Scenes/Main Menu.unity";
         private const string LevelScenePath = "Assets/_Game/Scenes/Level_01.unity";
 
         private static readonly Color BackgroundColor = new Color(0.05f, 0.035f, 0.06f);
@@ -30,7 +30,7 @@ namespace DungeonCrawler.EditorTools
             if (File.Exists(ScenePath))
             {
                 if (!EditorUtility.DisplayDialog("Erase the main menu?",
-                    "This deletes MainMenu.unity and builds a fresh one.\n\nTo just play the game, cancel and use Tools > Dungeon > Play Game.",
+                    "This deletes Main Menu.unity and builds a fresh one.\n\nTo just play the game, cancel and use Tools > Dungeon > Play Game.",
                     "Erase and rebuild", "Keep it"))
                     return;
             }
